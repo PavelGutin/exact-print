@@ -71,7 +71,9 @@ class PhotoSizeActivity : Activity() {
             setText(current?.let { BigDecimal.valueOf(it.value).stripTrailingZeros().toPlainString() } ?: "4")
         }
         unit = Spinner(this).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, LengthUnit.entries.map { it.label })
+            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_item, LengthUnit.entries.map { it.label })
+                .apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+            minimumHeight = (48 * density).toInt()
             contentDescription = "Unit"
             setSelection((current?.unit ?: LengthUnit.INCHES).ordinal)
         }

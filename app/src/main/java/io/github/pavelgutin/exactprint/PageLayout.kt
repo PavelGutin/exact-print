@@ -9,7 +9,10 @@ data class Sheet(val width: Double, val height: Double, val margin: Double) {
 /** Size of the printed photo as the viewer sees it, and whether the page is turned sideways. */
 data class PhotoLayout(val width: Double, val height: Double, val landscape: Boolean)
 
-class PrintProblem(message: String) : Exception(message)
+open class PrintProblem(message: String) : Exception(message)
+
+/** The app sent only a cropped, low-resolution picture of the page. */
+class FlattenedPhoto : PrintProblem("The app sent only a cropped, low-resolution copy of this photo.")
 
 object PageLayout {
     private const val TOLERANCE = 0.01

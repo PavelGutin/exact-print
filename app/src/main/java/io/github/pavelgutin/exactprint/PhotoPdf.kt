@@ -8,9 +8,11 @@ import com.tom_roush.pdfbox.contentstream.operator.state.Save
 import com.tom_roush.pdfbox.cos.COSBase
 import com.tom_roush.pdfbox.cos.COSName
 import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
 import com.tom_roush.pdfbox.pdmodel.PDResources
 import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
 import com.tom_roush.pdfbox.pdmodel.common.PDStream
+import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.form.PDFormXObject
 import com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject
 import com.tom_roush.pdfbox.util.Matrix
@@ -34,7 +36,7 @@ object PhotoPdf {
             val page = document.getPage(0)
             val finder = ImageFinder().apply { processPage(page) }
             if (isPhoto && finder.images.isEmpty()) {
-                throw PrintProblem("The app sent only a cropped, low-resolution copy of this photo. This happens with HDR photos.")
+                throw FlattenedPhoto()
             }
             if (finder.images.size != 1 || (finder.hasOtherContent && !isPhoto)) return false
 
@@ -53,26 +55,41 @@ object PhotoPdf {
             val layout = PageLayout.place(if (upright) pixelAspect else 1 / pixelAspect, size, sheet, landscape)
 
             // Images of the unit square's x and y axes, keeping the app's rotation and mirroring.
-            var x = if (upright) sign(a) * layout.width to 0.0 else 0.0 to sign(b) * layout.height
-            var y = if (upright) 0.0 to sign(d) * layout.height else sign(c) * layout.width to 0.0
-            if (layout.landscape) {
-                x = -x.second to x.first
-                y = -y.second to y.first
-            }
-            val left = sheet.width / 2 - (x.first + y.first) / 2
-            val bottom = sheet.height / 2 - (x.second + y.second) / 2
-
-            val content = String.format(Locale.ROOT, "q %.4f %.4f %.4f %.4f %.4f %.4f cm /Photo Do Q",
-                x.first, x.second, y.first, y.second, left, bottom)
-            val box = PDRectangle(sheet.width.toFloat(), sheet.height.toFloat())
-            page.mediaBox = box
-            page.cropBox = box
-            page.rotation = 0
-            page.resources = PDResources().apply { put(COSName.getPDFName("Photo"), image) }
-            page.setContents(PDStream(document, content.byteInputStream()))
+            val x = if (upright) sign(a) * layout.width to 0.0 else 0.0 to sign(b) * layout.height
+            val y = if (upright) 0.0 to sign(d) * layout.height else sign(c) * layout.width to 0.0
+            write(document, page, image, x, y, layout.landscape, sheet)
             document.save(output)
             true
         }
+
+    /** Creates a page from an upright JPEG photo. */
+    fun create(jpeg: ByteArray, width: Int, height: Int, output: File, layout: PhotoLayout, sheet: Sheet) {
+        PDDocument().use { document ->
+            val page = PDPage()
+            document.addPage(page)
+            val image = PDImageXObject(document, jpeg.inputStream(), COSName.DCT_DECODE, width, height, 8, PDDeviceRGB.INSTANCE)
+            write(document, page, image, layout.width to 0.0, 0.0 to layout.height, layout.landscape, sheet)
+            document.save(output)
+        }
+    }
+
+    /** Centers the image; [acrossAxis] and [upAxis] are where its bottom and left edges point. */
+    private fun write(document: PDDocument, page: PDPage, image: PDImageXObject,
+                      acrossAxis: Pair<Double, Double>, upAxis: Pair<Double, Double>, landscape: Boolean, sheet: Sheet) {
+        val x = if (landscape) -acrossAxis.second to acrossAxis.first else acrossAxis
+        val y = if (landscape) -upAxis.second to upAxis.first else upAxis
+        val left = sheet.width / 2 - (x.first + y.first) / 2
+        val bottom = sheet.height / 2 - (x.second + y.second) / 2
+
+        val content = String.format(Locale.ROOT, "q %.4f %.4f %.4f %.4f %.4f %.4f cm /Photo Do Q",
+            x.first, x.second, y.first, y.second, left, bottom)
+        val box = PDRectangle(sheet.width.toFloat(), sheet.height.toFloat())
+        page.mediaBox = box
+        page.cropBox = box
+        page.rotation = 0
+        page.resources = PDResources().apply { put(COSName.getPDFName("Photo"), image) }
+        page.setContents(PDStream(document, content.byteInputStream()))
+    }
 
     private class ImageFinder : PDFStreamEngine() {
         val images = mutableListOf<Pair<PDImageXObject, Matrix>>()

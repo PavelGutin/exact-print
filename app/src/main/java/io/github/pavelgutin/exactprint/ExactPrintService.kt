@@ -185,7 +185,15 @@ class ExactPrintService : PrintService() {
                 ParcelFileDescriptor.AutoCloseInputStream(source).use { input ->
                     received.outputStream().use { input.copyTo(it) }
                 }
-                val exact = PhotoPdf.resize(received, resized, isPhoto, size, sheet, !mediaSize.isPortrait)
+                if (BuildConfig.DEBUG) received.copyTo(File(filesDir, "received.pdf"), overwrite = true)
+                val landscape = !mediaSize.isPortrait
+                val exact = try {
+                    PhotoPdf.resize(received, resized, isPhoto, size, sheet, landscape)
+                } catch (_: FlattenedPhoto) {
+                    val original = OriginalFinder(this).find(received, sheet.margin) { state.cancelled }
+                    OriginalPrinter.write(this, original, resized, size, sheet, landscape)
+                    true
+                }
                 val document = if (exact) resized else received
                 if (state.cancelled) return@runCatching
                 if (uri == null) {

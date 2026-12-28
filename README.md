@@ -20,8 +20,10 @@ and is never cropped.
 - The preview in Android's print dialog still shows the app's own page, which may look cropped.
   Android gives print services no way to change it. The printed page follows the size you chose.
 - A size that does not fit the paper is refused, with the largest size that does fit.
-- HDR photos on newer Android versions are not supported yet. Android flattens them to a cropped,
-  low-resolution page, so Exact Print stops instead of printing that.
+- Android 14 and newer give print services only a cropped, low-resolution copy of HDR photos. For
+  those, Exact Print compares that copy with the photos on the phone and prints the original. This
+  needs photo access and happens entirely on the phone. If no photo clearly matches, for example
+  because it is only in the cloud, nothing is printed.
 - Documents with more than a single photo are printed normally.
 - The printer must support IPP and accept PDF.
 - No accounts, cloud services, ads, or tracking. Photos go only to your printer, over the local

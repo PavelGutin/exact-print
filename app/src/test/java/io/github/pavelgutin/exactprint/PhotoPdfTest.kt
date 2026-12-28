@@ -82,8 +82,15 @@ class PhotoPdfTest {
     }
 
     @Test fun `refuses a photo whose original was flattened away`() {
-        assertThrows(PrintProblem::class.java) {
+        assertThrows(FlattenedPhoto::class.java) {
             PhotoPdf.resize(pdf("0 0 100 100 re f"), folder.newFile(), true, threeInches, letter, false)
         }
+    }
+
+    @Test fun `places an original at the exact size`() {
+        val output = folder.newFile()
+        val layout = PageLayout.place(4.0 / 3, threeInches, letter, false)
+        PhotoPdf.create(pixels, 40, 30, output, layout, letter)
+        assertEquals(listOf(216.0, 0.0, 0.0, 162.0, 198.0, 315.0), matrix(output))
     }
 }

@@ -3,6 +3,10 @@
     <!-- Used only to talk to printers on the local network. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Used to find the original of an HDR photo, which Android does not pass to print services. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+
     <!-- IPP printers on a home network commonly use plain HTTP. -->
     <application
         android:name=".ExactPrintApp"

@@ -11,7 +11,12 @@ object OriginalFinder {
         if (context.checkSelfPermission(Manifest.permission.READ_MEDIA_IMAGES) != PackageManager.PERMISSION_GRANTED) {
             return "Originals: full photo access not granted\n"
         }
-        val columns = MediaStore.Images.Media.run { arrayOf(DISPLAY_NAME, WIDTH, HEIGHT, ORIENTATION) }
+        val columns = arrayOf(
+            MediaStore.Images.Media.DISPLAY_NAME,
+            MediaStore.Images.Media.WIDTH,
+            MediaStore.Images.Media.HEIGHT,
+            MediaStore.Images.Media.ORIENTATION,
+        )
         val out = StringBuilder()
         context.contentResolver.query(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns, null, null, null

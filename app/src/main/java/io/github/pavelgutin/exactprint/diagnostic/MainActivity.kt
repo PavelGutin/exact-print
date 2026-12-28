@@ -1,5 +1,6 @@
 package io.github.pavelgutin.exactprint.diagnostic
 
+import android.Manifest
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -26,11 +27,15 @@ class MainActivity : Activity() {
             setPadding(pad, pad, pad, pad)
         }
         column.addView(TextView(this).apply {
-            text = "1. Open Print settings and turn on Exact Print Diagnostic.\n" +
+            text = "1. Tap Allow photo access and choose Allow all. Turn the service on in Print settings.\n" +
                 "2. In Google Photos, open a photo, choose Print, and pick Exact Print Diagnostic.\n" +
-                "3. Open More options, enter a width, and save.\n" +
-                "4. Tap the print button, then come back here and copy the report."
+                "3. Print the same photo three times, with paper size Letter, Test: Letter x4, and Test: Square.\n" +
+                "4. Come back here and copy the report. It includes the photo's file name."
             textSize = 16f
+        })
+        column.addView(Button(this).apply {
+            text = "Allow photo access"
+            setOnClickListener { requestPermissions(arrayOf(Manifest.permission.READ_MEDIA_IMAGES), 1) }
         })
         column.addView(Button(this).apply {
             text = "Print settings"
@@ -41,6 +46,13 @@ class MainActivity : Activity() {
             setOnClickListener {
                 getSystemService(ClipboardManager::class.java)
                     .setPrimaryClip(ClipData.newPlainText("Exact Print report", report.text))
+            }
+        })
+        column.addView(Button(this).apply {
+            text = "Clear report"
+            setOnClickListener {
+                reportFile(context).delete()
+                report.text = "No report yet."
             }
         })
         report = TextView(this).apply { setTextIsSelectable(true) }

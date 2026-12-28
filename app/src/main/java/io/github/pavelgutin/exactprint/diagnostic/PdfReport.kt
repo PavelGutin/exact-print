@@ -38,6 +38,7 @@ object PdfReport {
             if (image.containsMatchIn(dict)) {
                 images++
                 out.append("Image $images: ").append(dict.replace(Regex("\\s+"), " ").trim().take(500)).append('\n')
+                out.append(whiteBorders(dict, pdf, start, end))
             } else {
                 val content = if ("/FlateDecode" in dict) inflate(pdf, start, end)
                     else String(pdf, start, minOf(end - start, 100_000), Charsets.ISO_8859_1)
@@ -49,6 +50,39 @@ object PdfReport {
         }
         val boxes = mediaBox.findAll(text).map { it.value }.distinct().take(5).joinToString()
         return "Page boxes: ${boxes.ifEmpty { "not found" }}\nImages found: $images\n$out"
+    }
+
+    /** White borders mean the app fitted the photo to the page; none suggests it was cropped to fill. */
+    private fun whiteBorders(dict: String, pdf: ByteArray, start: Int, end: Int): String {
+        fun number(key: String) = Regex("/$key\\s+(\\d+)").find(dict)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+        val width = number("Width")
+        val height = number("Height")
+        val bytes = width.toLong() * height * 3
+        if ("/DeviceRGB" !in dict || "/FlateDecode" !in dict || "/Predictor" in dict ||
+            number("BitsPerComponent") != 8 || bytes !in 1..60_000_000) return "White borders: not checked\n"
+        val rgb = ByteArray(bytes.toInt())
+        val inflater = Inflater()
+        try {
+            inflater.setInput(pdf, start, end - start)
+            var filled = 0
+            while (filled < rgb.size) {
+                val count = inflater.inflate(rgb, filled, rgb.size - filled)
+                if (count == 0) return "White borders: image data incomplete\n"
+                filled += count
+            }
+        } catch (_: DataFormatException) {
+            return "White borders: image data unreadable\n"
+        } finally {
+            inflater.end()
+        }
+        fun white(x: Int, y: Int) = (0..2).all { (rgb[(y * width + x) * 3 + it].toInt() and 255) >= 250 }
+        fun whiteRow(y: Int) = (0 until width).all { white(it, y) }
+        fun whiteColumn(x: Int) = (0 until height).all { white(x, it) }
+        val top = (0 until height).takeWhile(::whiteRow).size
+        val bottom = (height - 1 downTo 0).takeWhile(::whiteRow).size
+        val left = (0 until width).takeWhile(::whiteColumn).size
+        val right = (width - 1 downTo 0).takeWhile(::whiteColumn).size
+        return "White borders in pixels: left $left, top $top, right $right, bottom $bottom\n"
     }
 
     private fun inflate(data: ByteArray, start: Int, end: Int): String {

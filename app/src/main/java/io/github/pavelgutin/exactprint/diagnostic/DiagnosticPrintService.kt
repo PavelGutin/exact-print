@@ -35,6 +35,9 @@ class DiagnosticPrintService : PrintService() {
             .addMediaSize(PrintAttributes.MediaSize.NA_LETTER, true)
             .addMediaSize(PrintAttributes.MediaSize.ISO_A4, false)
             .addMediaSize(PrintAttributes.MediaSize.NA_INDEX_4X6, false)
+            // Oversized pages show whether apps render more pixels for larger paper.
+            .addMediaSize(PrintAttributes.MediaSize("test_letter_x4", "Test: Letter x4", 34000, 44000), false)
+            .addMediaSize(PrintAttributes.MediaSize("test_square", "Test: Square", 40000, 40000), false)
             .addResolution(PrintAttributes.Resolution("600", "600 dpi", 600, 600), true)
             .setColorModes(
                 PrintAttributes.COLOR_MODE_COLOR or PrintAttributes.COLOR_MODE_MONOCHROME,
@@ -57,9 +60,12 @@ class DiagnosticPrintService : PrintService() {
         val info = job.document.info
         val attributes = job.info.attributes
         val width = if (job.hasAdvancedOption(WIDTH_OPTION)) job.getAdvancedStringOption(WIDTH_OPTION) else "not set"
+        val label = job.info.label
         val header = """
-            Exact Print Diagnostic 0.1.0, ${Date()}
+            Exact Print Diagnostic 0.2.0, ${Date()}
             Phone: ${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})
+            Job name: $label
+            Document name: ${info.name}
             Content type: ${info.contentType} (0 = document, 1 = photo, -1 = unknown)
             Pages: ${info.pageCount}
             Paper: ${attributes.mediaSize}
@@ -74,7 +80,8 @@ class DiagnosticPrintService : PrintService() {
                     pdf.outputStream().use { input.copyTo(it) }
                 }
                 val text = "$header\nPDF bytes: ${pdf.length()}\n${PdfReport.describe(pdf.readBytes())}"
-                reportFile(this).writeText(text)
+                val originals = OriginalFinder.describe(this, listOf(label, info.name))
+                reportFile(this).appendText("$text$originals\n==========\n")
             }
             pdf.delete()
             main.post {

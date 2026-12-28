@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <print-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:settingsActivity="io.github.pavelgutin.exactprint.diagnostic.MainActivity"
-    android:advancedPrintOptionsActivity="io.github.pavelgutin.exactprint.diagnostic.SizeOptionsActivity" />
+    android:settingsActivity="io.github.pavelgutin.exactprint.MainActivity"
+    android:advancedPrintOptionsActivity="io.github.pavelgutin.exactprint.PhotoSizeActivity" />

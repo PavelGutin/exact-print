@@ -6,14 +6,14 @@ plugins {
 val keystore: String? = System.getenv("KEYSTORE_FILE")
 
 android {
-    namespace = "io.github.pavelgutin.exactprint.diagnostic"
+    namespace = "io.github.pavelgutin.exactprint"
     compileSdk = 36
     defaultConfig {
-        applicationId = "io.github.pavelgutin.exactprint.diagnostic"
+        applicationId = "io.github.pavelgutin.exactprint"
         minSdk = 29
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
     signingConfigs {
         if (keystore != null) create("release") {
@@ -26,7 +26,14 @@ android {
     }
     buildTypes {
         release { signingConfig = signingConfigs.findByName("release") }
+        debug {
+            applicationIdSuffix = ".debug"
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
+    buildFeatures { buildConfig = true }
+    testOptions { unitTests.isReturnDefaultValues = true }
+    packaging { resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF" }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -35,4 +42,8 @@ android {
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
-dependencies { testImplementation("junit:junit:4.13.2") }
+dependencies {
+    implementation("com.hp.jipp:jipp-core:0.7.18")
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    testImplementation("junit:junit:4.13.2")
+}

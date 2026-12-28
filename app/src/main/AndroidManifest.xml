@@ -1,13 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Used to check whether the original of a printed photo can be found on the phone. -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- Used only to talk to printers on the local network. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- IPP printers on a home network commonly use plain HTTP. -->
     <application
+        android:name=".ExactPrintApp"
         android:allowBackup="false"
         android:icon="@drawable/icon"
         android:label="@string/app_name"
-        android:theme="@style/AppTheme">
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -15,9 +18,12 @@
             </intent-filter>
         </activity>
         <!-- Exported because the system print dialog starts it. -->
-        <activity android:name=".SizeOptionsActivity" android:exported="true" />
+        <activity
+            android:name=".PhotoSizeActivity"
+            android:exported="true"
+            android:label="@string/photo_size" />
         <service
-            android:name=".DiagnosticPrintService"
+            android:name=".ExactPrintService"
             android:exported="true"
             android:permission="android.permission.BIND_PRINT_SERVICE">
             <intent-filter>

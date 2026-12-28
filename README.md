@@ -1,20 +1,35 @@
 # Exact Print
 
-An Android print service for printing photos at an exact physical size from any app's **Print** command.
+An Android print service that prints photos at an exact physical size, straight from the **Print**
+command in Google Photos and other apps. Set the width *or* the height; the photo keeps its shape
+and is never cropped.
 
-**Status: feasibility testing.** The current release is a diagnostic. It appears as a printer and
-reports what an app such as Google Photos sends to it. It does not print anything on paper.
+**Status: early.** Tested with one phone and one printer.
 
-The diagnostic has no internet permission. It asks for photo access to check whether the original of a
-printed photo can be found on the phone. Received PDFs are analyzed and then deleted;
-only a text report, which includes the photo's file name, is kept on the phone.
+## Use it
 
-## Use the diagnostic
+1. Install `exact-print.apk` from [Releases](../../releases).
+2. Open Exact Print, tap **Print settings**, and turn the service on.
+3. In Google Photos, open a photo and choose **Print**.
+4. Choose the printer whose description starts with **Exact Print**. The same printer may also be
+   listed by Android's own print service.
+5. Expand the print options and tap **More options** to set the size. It is remembered for next time.
 
-1. Install the APK from [Releases](../../releases).
-2. Open Exact Print Diagnostic, tap **Print settings**, and turn on the service.
-3. In Google Photos, choose Print and select **Exact Print Diagnostic** as the printer.
-4. Print the same photo with paper size Letter, Test: Letter x4, and Test: Square.
-5. Return to the app and tap **Copy report**.
+## Good to know
+
+- The preview in Android's print dialog still shows the app's own page, which may look cropped.
+  Android gives print services no way to change it. The printed page follows the size you chose.
+- A size that does not fit the paper is refused, with the largest size that does fit.
+- HDR photos on newer Android versions are not supported yet. Android flattens them to a cropped,
+  low-resolution page, so Exact Print stops instead of printing that.
+- Documents with more than a single photo are printed normally.
+- The printer must support IPP and accept PDF.
+- No accounts, cloud services, ads, or tracking. Photos go only to your printer, over the local
+  network, using unencrypted IPP.
+
+## Libraries
+
+[JIPP](https://github.com/HPInc/jipp) (MIT) and
+[PdfBox-Android](https://github.com/TomRoush/PdfBox-Android) (Apache 2.0).
 
 Licensed under Apache 2.0.

@@ -43,7 +43,7 @@ class SizeOptionsActivity : Activity() {
                     text = "Save"
                     setOnClickListener {
                         val updated = PrintJobInfo.Builder(job)
-                            .putAdvancedOption(WIDTH_OPTION, width.text.toString())
+                            .apply { putAdvancedOption(WIDTH_OPTION, width.text.toString()) }
                             .build()
                         setResult(RESULT_OK, Intent().putExtra(PrintService.EXTRA_PRINT_JOB_INFO, updated))
                         finish()

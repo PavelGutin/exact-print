@@ -13,6 +13,7 @@ import android.printservice.PrintService
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -75,8 +76,11 @@ class PhotoSizeActivity : Activity() {
             setSelection((current?.unit ?: LengthUnit.INCHES).ordinal)
         }
         amount = LinearLayout(this).apply {
+            // Aligning text baselines pushed the row's contents out of view.
+            isBaselineAligned = false
+            gravity = Gravity.CENTER_VERTICAL
             addView(value, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(unit, LinearLayout.LayoutParams((110 * density).toInt(), MATCH_PARENT))
+            addView(unit, LinearLayout.LayoutParams((110 * density).toInt(), WRAP_CONTENT))
         }
         message = TextView(this).apply { textSize = 15f }
         diagram = PageDiagram(this)

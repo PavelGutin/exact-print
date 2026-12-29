@@ -4,7 +4,7 @@ An Android print service that prints photos at an exact physical size, straight 
 command in Google Photos and other apps. Set the width *or* the height; the photo keeps its shape
 and is never cropped.
 
-**Status: early.** Tested with one phone and one printer.
+**Status: early.** Tested with two Samsung phones and one Brother printer.
 
 ## Use it
 

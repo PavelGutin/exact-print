@@ -138,7 +138,7 @@ class OriginalFinder(private val context: Context) {
         private const val LARGE = 384
         private const val BATCH = 60
         private const val ROUGH_MATCH = 0.85
-        private const val CLOSE_MATCH = 0.97
+        private const val CLOSE_MATCH = 0.99
         private const val SAME_PHOTO = 0.0005
 
         /** Android flattens HDR photos from version 14 on. */

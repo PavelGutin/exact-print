@@ -29,4 +29,12 @@ class GrayImageTest {
         val blank = GrayImage.fill(picture(40, 40) { _, _ -> 255.0 }, 40, 40, 10, 10)
         assertEquals(0.0, blank.similarity(blank), 0.0)
     }
+
+    @Test fun `quarter turns`() {
+        // Bright on the left; after a turn to the right, bright on top.
+        val left = GrayImage.fill(picture(40, 20) { x, _ -> if (x < 20) 255.0 else 0.0 }, 40, 20, 4, 2)
+        val top = GrayImage.fill(picture(20, 40) { _, y -> if (y < 20) 255.0 else 0.0 }, 20, 40, 2, 4)
+        assertEquals(1.0, left.turned().similarity(top), 1e-6)
+        assertEquals(1.0, left.turned().turned().turned().turned().similarity(left), 1e-6)
+    }
 }

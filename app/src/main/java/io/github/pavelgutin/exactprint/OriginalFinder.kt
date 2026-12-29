@@ -36,8 +36,8 @@ class OriginalFinder(private val context: Context) {
             throw PrintProblem("This is an HDR photo. To print it, open Exact Print, tap Allow photo access, and choose Allow all.")
         }
         val page = render(pdf, marginPoints)
-        val small = page.shrink(SMALL)
-        val large = page.shrink(LARGE)
+        val small = turns(page.shrink(SMALL))
+        val large = turns(page.shrink(LARGE))
         val started = System.currentTimeMillis()
         val pool = Executors.newFixedThreadPool(6)
         var checked = 0
@@ -61,7 +61,15 @@ class OriginalFinder(private val context: Context) {
         throw PrintProblem("Could not find the original of this HDR photo on the phone. If it is only in the cloud, download it first.")
     }
 
+    /** Apps may draw a photo as stored, not as viewed, so every quarter turn is tried. */
+    private fun turns(page: GrayImage) = generateSequence(page) { it.turned() }.take(4).toList()
+
     private class Pixels(val width: Int, val height: Int, val values: IntArray) {
+        fun bestMatch(pages: List<GrayImage>): Double {
+            val shapes = pages.take(2).map { GrayImage.fill(values, width, height, it.width, it.height) }
+            return pages.withIndex().maxOf { (i, page) -> shapes[i % 2].similarity(page) }
+        }
+
         fun shrink(longSide: Int): GrayImage {
             val scale = longSide.toDouble() / max(width, height)
             return GrayImage.fill(values, width, height,
@@ -100,25 +108,23 @@ class OriginalFinder(private val context: Context) {
         return ids
     }
 
-    private fun roughScore(uri: Uri, page: GrayImage): Double = runCatching {
+    private fun roughScore(uri: Uri, pages: List<GrayImage>): Double = runCatching {
         val thumbnail = context.contentResolver.loadThumbnail(uri, Size(320, 320), null)
-        val source = pixels(thumbnail.software())
-        GrayImage.fill(source.values, source.width, source.height, page.width, page.height).similarity(page)
+        pixels(thumbnail.software()).bestMatch(pages)
     }.getOrDefault(0.0)
 
-    private fun closeScore(uri: Uri, page: GrayImage, rough: Double): Pair<Double, OriginalPhoto>? = runCatching {
+    private fun closeScore(uri: Uri, pages: List<GrayImage>, rough: Double): Pair<Double, OriginalPhoto>? = runCatching {
         var width = 0
         var height = 0
         val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
             width = info.size.width
             height = info.size.height
-            val scale = max(2.0 * page.width / width, 2.0 * page.height / height).coerceAtMost(1.0)
+            val scale = (2.0 * LARGE / minOf(width, height)).coerceAtMost(1.0)
             decoder.setTargetSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
         }
-        val source = pixels(bitmap)
-        val score = GrayImage.fill(source.values, source.width, source.height, page.width, page.height).similarity(page)
+        val score = pixels(bitmap).bestMatch(pages)
         if (BuildConfig.DEBUG) Log.i(TAG, "Candidate: rough %.4f, close %.5f, %d x %d".format(rough, score, width, height))
         score to OriginalPhoto(uri, width, height)
     }.getOrNull()

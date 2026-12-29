@@ -26,6 +26,13 @@ class GrayImage(val width: Int, val height: Int, private val values: FloatArray)
         return if (aa < values.size || bb < values.size) 0.0 else ab / sqrt(aa * bb)
     }
 
+    /** This picture turned a quarter to the right. */
+    fun turned() = GrayImage(height, width, FloatArray(values.size) { i ->
+        val x = i % height
+        val y = i / height
+        values[(height - 1 - x) * width + y]
+    })
+
     companion object {
         /**
          * Shrinks ARGB [pixels] to [width] x [height] by averaging, after cropping the middle to

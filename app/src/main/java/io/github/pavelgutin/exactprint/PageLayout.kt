@@ -11,6 +11,9 @@ data class PhotoLayout(val width: Double, val height: Double, val landscape: Boo
 
 open class PrintProblem(message: String) : Exception(message)
 
+/** The app drew the photo sideways, ignoring the rotation stored in it. */
+class SidewaysPhoto : PrintProblem("The app sent this photo sideways.")
+
 /** The app sent only a cropped, low-resolution picture of the page. */
 class FlattenedPhoto : PrintProblem("The app sent only a cropped, low-resolution copy of this photo.")
 

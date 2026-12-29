@@ -19,6 +19,7 @@ import com.tom_roush.pdfbox.util.Matrix
 import java.io.File
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.sign
 
@@ -29,8 +30,16 @@ import kotlin.math.sign
  * whole image. The image data is reused as it is, without decoding or recompressing it.
  */
 object PhotoPdf {
-    /** Returns false, leaving [output] unwritten, if the document is not a single photo. */
-    fun resize(input: File, output: File, isPhoto: Boolean, size: PhotoSize?, sheet: Sheet, landscape: Boolean): Boolean =
+    /**
+     * Returns false, leaving [output] unwritten, if the document is not a single photo.
+     *
+     * Google Photos picks the page direction from the photo as it is viewed, but may draw it as it
+     * is stored: a portrait shot then lies sideways on a portrait page. Width and height would be
+     * swapped, so this throws [SidewaysPhoto] unless [turnUpright] is set. Cameras nearly always
+     * store such photos turned a quarter to the left; the opposite only puts the page upside down.
+     */
+    fun resize(input: File, output: File, isPhoto: Boolean, size: PhotoSize?, sheet: Sheet, landscape: Boolean,
+               turnUpright: Boolean = false): Boolean =
         PDDocument.load(input).use { document ->
             if (document.numberOfPages != 1) return false
             val page = document.getPage(0)
@@ -52,11 +61,20 @@ object PhotoPdf {
 
             // Use the pixel shape rather than the drawn shape, which the app may have rounded.
             val pixelAspect = image.width.toDouble() / image.height
-            val layout = PageLayout.place(if (upright) pixelAspect else 1 / pixelAspect, size, sheet, landscape)
+            val drawnAspect = if (upright) pixelAspect else 1 / pixelAspect
+            val turned = isPhoto && abs(ln(drawnAspect)) > 0.01 && (drawnAspect > 1) != landscape
+            if (turned && !turnUpright) throw SidewaysPhoto()
+            val layout = PageLayout.place(if (turned) 1 / drawnAspect else drawnAspect, size, sheet, landscape)
+            val drawnWidth = if (turned) layout.height else layout.width
+            val drawnHeight = if (turned) layout.width else layout.height
 
             // Images of the unit square's x and y axes, keeping the app's rotation and mirroring.
-            val x = if (upright) sign(a) * layout.width to 0.0 else 0.0 to sign(b) * layout.height
-            val y = if (upright) 0.0 to sign(d) * layout.height else sign(c) * layout.width to 0.0
+            var x = if (upright) sign(a) * drawnWidth to 0.0 else 0.0 to sign(b) * drawnHeight
+            var y = if (upright) 0.0 to sign(d) * drawnHeight else sign(c) * drawnWidth to 0.0
+            if (turned) {
+                x = x.second to -x.first
+                y = y.second to -y.first
+            }
             write(document, page, image, x, y, layout.landscape, sheet)
             document.save(output)
             true

@@ -54,7 +54,7 @@ class PhotoPdfTest {
 
     @Test fun `prints the whole photo at the exact size, centered, with untouched image data`() {
         val output = folder.newFile()
-        assertTrue(PhotoPdf.resize(pdf(cropped), output, true, threeInches, letter, false))
+        assertTrue(PhotoPdf.resize(pdf(cropped), output, false, threeInches, letter, false))
         assertEquals(listOf(216.0, 0.0, 0.0, 162.0, 198.0, 315.0), matrix(output))
     }
 
@@ -92,5 +92,16 @@ class PhotoPdfTest {
         val layout = PageLayout.place(4.0 / 3, threeInches, letter, false)
         PhotoPdf.create(pixels, 40, 30, output, layout, letter)
         assertEquals(listOf(216.0, 0.0, 0.0, 162.0, 198.0, 315.0), matrix(output))
+    }
+
+    @Test fun `applies the width to a sideways photo as it is viewed`() {
+        // A photo viewed as 30 x 40, drawn as stored (40 x 30) on the portrait page it asked for.
+        val input = pdf("q 1056 0 0 792 -222 0 cm /X4 Do Q")
+        assertThrows(SidewaysPhoto::class.java) {
+            PhotoPdf.resize(input, folder.newFile(), true, threeInches, letter, false)
+        }
+        val output = folder.newFile()
+        assertTrue(PhotoPdf.resize(input, output, true, threeInches, letter, false, turnUpright = true))
+        assertEquals(listOf(0.0, -288.0, 216.0, 0.0, 198.0, 540.0), matrix(output).map { it + 0.0 })
     }
 }

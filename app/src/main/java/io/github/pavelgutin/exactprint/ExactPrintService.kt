@@ -47,12 +47,17 @@ class ExactPrintService : PrintService() {
 
     override fun onCreatePrinterDiscoverySession(): PrinterDiscoverySession = Session()
 
+    /**
+     * Printers are always published together with their capabilities. If one is ever listed
+     * without them, some print dialogs call it unavailable and do not recover.
+     */
     private inner class Session : PrinterDiscoverySession(), SharedPreferences.OnSharedPreferenceChangeListener {
         private val finder = PrinterFinder(this@ExactPrintService) { name, uri ->
             settings.rememberPrinter(name, uri)
             publish(name)
+            refresh(name)
         }
-        private val known = mutableMapOf<String, PrinterCapabilitiesInfo?>()
+        private val published = mutableSetOf<String>()
         private var destroyed = false
 
         init {
@@ -61,34 +66,17 @@ class ExactPrintService : PrintService() {
 
         override fun onStartPrinterDiscovery(priorityList: MutableList<PrinterId>) {
             if (BuildConfig.DEBUG) publish(DRY_RUN)
+            priorityList.forEach { publish(it.localId) }
             finder.start()
         }
 
         override fun onStopPrinterDiscovery() = finder.stop()
 
-        override fun onValidatePrinters(printerIds: MutableList<PrinterId>) =
-            printerIds.forEach { if (isKnown(it.localId)) publish(it.localId) }
+        override fun onValidatePrinters(printerIds: MutableList<PrinterId>) = printerIds.forEach { publish(it.localId) }
 
         override fun onStartPrinterStateTracking(printerId: PrinterId) {
-            val name = printerId.localId
-            if (name == DRY_RUN) {
-                publish(name, capabilities(printerId, DRY_RUN_CAPABILITIES))
-                return
-            }
-            val uri = settings.printerUri(name) ?: return
-            workers.execute {
-                val result = runCatching {
-                    IppPrinter(uri).capabilities().takeIf { it.pdf } ?: error("Printer does not accept PDF")
-                }
-                main.post {
-                    if (destroyed) return@post
-                    result.onSuccess { publish(name, capabilities(printerId, it)) }
-                        .onFailure {
-                            Log.w(TAG, "Cannot use printer", it)
-                            publish(name, status = PrinterInfo.STATUS_UNAVAILABLE)
-                        }
-                }
-            }
+            publish(printerId.localId)
+            refresh(printerId.localId)
         }
 
         override fun onStopPrinterStateTracking(printerId: PrinterId) = Unit
@@ -101,20 +89,34 @@ class ExactPrintService : PrintService() {
 
         // Keeps the size shown under each printer's name up to date.
         override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
-            if (key == Settings.PHOTO_SIZE) known.keys.toList().forEach { publish(it) }
+            if (key == Settings.PHOTO_SIZE) published.toList().forEach { publish(it) }
         }
 
-        private fun isKnown(name: String) =
-            if (name == DRY_RUN) BuildConfig.DEBUG else settings.printerUri(name) != null
+        /** Asks the printer what it can do now. */
+        private fun refresh(name: String) {
+            val uri = settings.printerUri(name) ?: return
+            workers.execute {
+                val result = runCatching { IppPrinter(uri).capabilities() }
+                main.post {
+                    if (destroyed) return@post
+                    result.onSuccess { settings.rememberCapabilities(name, it) }
+                        .onFailure { Log.w(TAG, "Printer did not answer", it) }
+                    publish(name, result.isSuccess)
+                }
+            }
+        }
 
-        private fun publish(name: String, capabilities: PrinterCapabilitiesInfo? = known[name],
-                            status: Int = PrinterInfo.STATUS_IDLE) {
+        private fun publish(name: String, reachable: Boolean = true) {
             if (destroyed) return
-            known[name] = capabilities
-            val printer = PrinterInfo.Builder(generatePrinterId(name), name, status)
-                .setDescription("Exact Print · Photo: ${PhotoSize.describe(settings.photoSize)}")
-            if (capabilities != null) printer.setCapabilities(capabilities)
-            addPrinters(listOf(printer.build()))
+            val ipp = (if (name == DRY_RUN) DRY_RUN_CAPABILITIES.takeIf { BuildConfig.DEBUG } else settings.capabilities(name))
+                ?.takeIf { it.pdf } ?: return
+            published += name
+            val id = generatePrinterId(name)
+            addPrinters(listOf(
+                PrinterInfo.Builder(id, name, if (reachable) PrinterInfo.STATUS_IDLE else PrinterInfo.STATUS_UNAVAILABLE)
+                    .setDescription("Exact Print · Photo: ${PhotoSize.describe(settings.photoSize)}")
+                    .setCapabilities(capabilities(id, ipp))
+                    .build()))
         }
     }
 
@@ -193,6 +195,20 @@ class ExactPrintService : PrintService() {
                     val original = OriginalFinder(this).find(received, sheet.margin) { state.cancelled }
                     OriginalPrinter.write(this, original, resized, size, sheet, landscape)
                     true
+                } catch (_: SidewaysPhoto) {
+                    val original = if (OriginalFinder.hasAccess(this)) {
+                        try {
+                            OriginalFinder(this).find(received, sheet.margin) { state.cancelled }
+                        } catch (_: PrintProblem) {
+                            null
+                        }
+                    } else null
+                    if (original != null) {
+                        OriginalPrinter.write(this, original, resized, size, sheet, landscape)
+                        true
+                    } else {
+                        PhotoPdf.resize(received, resized, isPhoto, size, sheet, landscape, turnUpright = true)
+                    }
                 }
                 val document = if (exact) resized else received
                 if (state.cancelled) return@runCatching

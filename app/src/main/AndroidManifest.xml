@@ -25,7 +25,9 @@
         <activity
             android:name=".PhotoSizeActivity"
             android:exported="true"
-            android:label="@string/photo_size" />
+            android:label="@string/photo_size"
+            android:theme="@style/PopupTheme"
+            android:windowSoftInputMode="stateHidden|adjustResize" />
         <service
             android:name=".ExactPrintService"
             android:exported="true"

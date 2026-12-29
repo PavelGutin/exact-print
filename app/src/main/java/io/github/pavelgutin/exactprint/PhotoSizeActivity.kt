@@ -29,7 +29,12 @@ import android.widget.Spinner
 import android.widget.TextView
 import java.math.BigDecimal
 
-/** Chooses the photo size. Opened by "More options" in the print dialog, or from the app. */
+/**
+ * Chooses the photo size. Opened by "More options" in the print dialog, or from the app.
+ *
+ * This is a pop-up on purpose. A full-screen activity stops the print dialog, after which newer
+ * Android versions freeze the app being printed from, and the dialog then waits for it forever.
+ */
 class PhotoSizeActivity : Activity() {
     private lateinit var choice: RadioGroup
     private lateinit var value: EditText
@@ -109,11 +114,10 @@ class PhotoSizeActivity : Activity() {
             addView(choice)
             addView(amount)
             addView(message)
-            addView(diagram, LinearLayout.LayoutParams(MATCH_PARENT, (260 * density).toInt()).apply { topMargin = pad })
+            addView(diagram, LinearLayout.LayoutParams(MATCH_PARENT, (200 * density).toInt()).apply { topMargin = pad })
             addView(save, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad })
         }
         setContentView(ScrollView(this).apply {
-            fitsSystemWindows = true
             addView(column)
         })
 

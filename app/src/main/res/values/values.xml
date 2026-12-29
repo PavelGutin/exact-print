@@ -7,7 +7,7 @@
         <item name="android:windowNoTitle">true</item>
     </style>
     <!-- See PhotoSizeActivity for why this must not cover the whole screen. -->
-    <style name="PopupTheme" parent="@android:style/Theme.DeviceDefault.DayNight.Dialog">
+    <style name="PopupTheme" parent="@android:style/Theme.DeviceDefault.Light.Dialog">
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowMinWidthMajor">90%</item>
         <item name="android:windowMinWidthMinor">90%</item>
